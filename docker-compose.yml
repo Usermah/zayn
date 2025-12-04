@@ -1,0 +1,102 @@
+services:
+  4bcreation-api:
+    build: ./api
+    env_file:
+      - .env
+    networks:
+      - ddld-net
+    
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.4bcreation-api.rule=Host(`api.4bcreation.com`)"
+      - "traefik.http.routers.4bcreation-api.entrypoints=websecure"
+      - "traefik.http.routers.4bcreation-api.tls.certresolver=myresolver"
+      - "traefik.http.routers.4bcreation-api.service=4bcreation-api"
+      - "traefik.http.services.4bcreation-api.loadbalancer.server.port=3000"
+  4bcreation-bucket:
+    # container_name: bucket
+    image: minio/minio:latest
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    # ports:
+      # - "9001:9001"
+    #   - "9000:9000"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.4bcreation-bucket.rule=Host(`minio.4bcreation.com`)
+      - traefik.http.routers.4bcreation-bucket.tls=true
+      - traefik.http.routers.4bcreation-bucket.tls.certresolver=myresolver
+      - traefik.http.routers.4bcreation-bucket.middlewares=https-redirect@docker
+      - traefik.http.routers.4bcreation-buckets-http-to-https.rule=Host(`minio.4bcreation.com`)
+      - traefik.http.routers.4bcreation-buckets-http-to-https.entrypoints=web
+      - traefik.http.routers.4bcreation-buckets-http-to-https.middlewares=https-redirect
+      - traefik.http.services.4bcreation-bucket.loadbalancer.server.port=9000
+    volumes:
+      - $PWD/STORAGE/bucket:/minio_data
+    command: minio server /minio_data --console-address ":9001"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - ddld-net
+
+  mongodb-4bcreation:
+    image: mongo:latest
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    # ports:
+    #   - 27027:27017
+    volumes:
+      - $PWD/STORAGE/mongodb:/data/db
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.tcp.routers.mongodb-router.rule=HostSNI(`mongo.ndeportal.ng`)
+    #   - traefik.tcp.routers.mongodb-router.entryPoints=mongodb
+    #   - traefik.tcp.routers.mongodb-router.tls.certresolver=myresolver
+    #   - traefik.tcp.services.mongodb.loadbalancer.server.port=27017
+    networks:
+      - ddld-net
+
+  mongo-express-4bcreation:
+    image: mongo-express
+    restart: always
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb-4bcreation:27017/
+      ME_CONFIG_BASICAUTH: true
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.mongo-express-4bcreation-router.rule=Host(`mongo.4bcreation.com`)
+      - traefik.http.routers.mongo-express-4bcreation-router.tls=true
+      - traefik.http.routers.mongo-express-4bcreation-router.tls.certresolver=myresolver
+      - traefik.http.routers.mongo-express-4bcreation-router.middlewares=https-redirect@docker
+      - traefik.http.routers.mongo-express-4bcreation-http-to-https.rule=Host(`mongo.4bcreation.com`)
+      - traefik.http.routers.mongo-express-4bcreation-http-to-https.entrypoints=web
+      - traefik.http.routers.mongo-express-4bcreation-http-to-https.middlewares=https-redirect
+      - traefik.http.services.mongo-express-4bcreation.loadbalancer.server.port=8081
+    networks:
+      - ddld-net
+
+  redis-4bcreation:
+    image: redis:latest
+    command: [ "redis-server", "--requirepass", "${REDIS_PASSWORD}" ]
+    volumes:
+      - $PWD/STORAGE/redisdb:/data
+    networks:
+      - ddld-net
+networks:
+  ddld-net:
+    external: true
+
+
+      
+   

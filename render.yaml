@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: 4bcreation-api
+    runtime: node
+    plan: standard
+    buildCommand: cd next-lms-api/api && npm install
+    startCommand: cd next-lms-api/api && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: MAILGUN_API
+        sync: false
+      - key: MAILGUN_DOMAIN
+        sync: false
+      - key: MINIO_URL
+        sync: false
+      - key: MINIO_ROOT_USER
+        sync: false
+      - key: MINIO_ROOT_PASSWORD
+        sync: false
+      - key: SERVER_DOMAIN
+        value: https://api.4bcreation.com
+      - key: FRONTEND_DOMAIN
+        value: https://4bcreation.com
+
+  - type: web
+    name: 4bcreation-frontend
+    runtime: node
+    plan: standard
+    buildCommand: cd next-lms-frontend && npm install && npm run build
+    startCommand: cd next-lms-frontend && npm run preview
+    envVars:
+      - key: VITE_SERVER_URL
+        value: https://api.4bcreation.com
+      - key: VITE_ASSET_URL
+        value: https://4bcreation.com
+
+  - type: redis
+    name: 4bcreation-redis
+    plan: standard
+    ipAllowList: []
+
+  - type: mongodb
+    name: 4bcreation-mongodb
+    plan: standard
+    ipAllowList: []
